@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Santa - Assegnazione Numeri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display per un tocco festoso -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        forest: {
+                            800: '#164e36',
+                            900: '#0f3826',
+                            950: '#092418',
+                        },
+                        christmas: {
+                            red: '#b91c1c',
+                            darkRed: '#991b1b',
+                            gold: '#d4af37',
+                            lightGold: '#f3e5ab',
+                            cream: '#faf7f2',
+                            card: '#ffffff'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Effetto neve leggera sullo sfondo */
+        body {
+            background-color: #faf7f2;
+            background-image: radial-gradient(#d4af37 0.75px, transparent 0.75px), radial-gradient(#164e36 0.75px, #faf7f2 0.75px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            background-attachment: fixed;
+            color: #1f2937;
+        }
+        
+        /* Overlay soffice per rendere lo sfondo elegante e leggibile */
+        .bg-overlay {
+            background: linear-gradient(135deg, rgba(250, 247, 242, 0.94) 0%, rgba(244, 238, 227, 0.92) 100%);
+            min-height: 100vh;
+        }
+
+        /* Animazione per le card dei risultati */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9) translateY(15px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Animazione pulse delicata per il numero rivelato */
+        @keyframes revealBounce {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-reveal {
+            animation: revealBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Custom scrollbar elegante */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1ede4;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-christmas-red selection:text-white">
+    <div class="bg-overlay flex flex-col justify-between pb-12">
+        
+        <!-- Header Festoso -->
+        <header class="bg-forest-900 text-white shadow-xl border-b-4 border-christmas-gold relative overflow-hidden">
+            <div class="max-w-4xl mx-auto px-4 py-8 sm:py-10 text-center relative z-10">
+                <div class="inline-flex items-center justify-center space-x-2 bg-forest-800/80 border border-christmas-gold/40 px-4 py-1.5 rounded-full text-christmas-lightGold text-xs sm:text-sm font-medium mb-4 shadow-sm">
+                    <span>🎄</span>
+                    <span>Edizione Festa di Natale</span>
+                    <span>🎁</span>
+                </div>
+                <h1 class="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-white mb-2">
+                    Secret Santa <span class="text-christmas-gold italic">Numeri</span>
+                </h1>
+                <p class="text-emerald-100/90 text-sm sm:text-base max-w-xl mx-auto">
+                    Inserisci i nomi dei partecipanti, estrai un numero unico per ogni regalo e preparati a scartare!
+                </p>
+            </div>
+        </header>
+
+        <!-- Contenuto Principale -->
+        <main class="max-w-4xl w-full mx-auto px-4 mt-8 space-y-8 flex-grow">
+            
+            <!-- SEZIONE 1: Inserimento e Lista Partecipanti -->
+            <section id="setup-section" class="bg-white rounded-3xl shadow-lg border border-stone-200/80 p-5 sm:p-8 transition-all">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-forest-900 flex items-center gap-2">
+                            <span>📝</span> Partecipanti
+                        </h2>
+                        <p class="text-sm text-stone-500 mt-1">
+                            Scrivi un nome e premi Invio, oppure incolla una lista separata da virgole o a capo.
+                        </p>
+                    </div>
+                    <div class="inline-flex items-center gap-2 bg-christmas-cream px-3 py-1.5 rounded-xl border border-stone-200 self-start sm:self-auto">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Totale:</span>
+                        <span id="participant-count" class="text-lg font-bold text-christmas-red">0</span>
+                    </div>
+                </div>
+
+                <!-- Input form -->
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <div class="relative flex-grow">
+                        <input 
+                            type="text" 
+                            id="name-input" 
+                            placeholder="Es: Marco, Giulia, Luca..." 
+                            class="w-full pl-4 pr-10 py-3.5 rounded-2xl border-2 border-stone-200 focus:border-forest-800 focus:ring-4 focus:ring-forest-800/10 outline-none transition-all text-base text-stone-800 placeholder-stone-400"
+                            autocomplete="off"
+                        >
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none">🎅</span>
+                    </div>
+                    <button 
+                        id="add-btn" 
+                        type="button"
+                        class="bg-forest-900 hover:bg-forest-800 active:scale-[0.98] text-white font-semibold px-6 py-3.5 rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+                    >
+                        <span>➕</span> Aggiungi
+                    </button>
+                </div>
+
+                <!-- Lista Nomi -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">Elenco inserito</h3>
+                        <button 
+                            id="clear-all-btn" 
+                            class="text-xs font-medium text-christmas-red hover:text-christmas-darkRed hover:underline hidden transition-colors"
+                        >
+                            Svuota lista
+                        </button>
+                    </div>
+                    
+                    <div id="participants-container" class="min-h-[80px] max-h-[260px] overflow-y-auto p-3 rounded-2xl bg-christmas-cream border border-dashed border-stone-300 flex flex-wrap gap-2 content-start">
+                        <p id="empty-state-msg" class="w-full text-center text-stone-400 text-sm py-5 italic">
+                            Nessun partecipante ancora. Inizia aggiungendo il primo nome! 🎁
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Azioni Principali (Sorteggia) -->
+                <div class="pt-4 border-t border-stone-100 flex flex-col sm:flex-row gap-3">
+                    <button 
+                        id="draw-btn" 
+                        class="flex-grow bg-christmas-red hover:bg-christmas-darkRed active:scale-[0.99] text-white font-bold text-lg py-4 px-8 rounded-2xl shadow-lg shadow-red-900/20 hover:shadow-xl transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled
+                    >
+                        <span class="text-2xl">🎲</span> Sorteggia Numeri
+                    </button>
+                    <button 
+                        id="presentation-start-btn" 
+                        class="sm:w-auto bg-christmas-gold hover:bg-amber-500 active:scale-[0.99] text-forest-950 font-bold py-4 px-6 rounded-2xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled
+                        title="Rivela i numeri uno alla volta per creare suspense"
+                    >
+                        <span>✨</span> Rivela uno alla volta
+                    </button>
+                </div>
+            </section>
+
+            <!-- SEZIONE 2: Risultati (Nascosta inizialmente) -->
+            <section id="results-section" class="hidden space-y-6">
+                <!-- Barra strumenti risultati -->
+                <div class="bg-white rounded-3xl shadow-md border border-stone-200/80 p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-forest-900 flex items-center gap-2">
+                            <span>🎉</span> Numeri Assegnati
+                        </h2>
+                        <p class="text-xs sm:text-sm text-stone-500">
+                            Ogni persona riceve il regalo corrispondente al proprio numero.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2 w-full md:w-auto">
+                        <button 
+                            id="reshuffle-btn" 
+                            class="flex-1 sm:flex-none bg-forest-900 hover:bg-forest-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm"
+                        >
+                            <span>🔄</span> Rimescola
+                        </button>
+                        <button 
+                            id="copy-btn" 
+                            class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm"
+                        >
+                            <span>📋</span> Copia per WhatsApp
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Griglia Card Risultati -->
+                <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Le card verranno generate dinamicamente qui -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="max-w-4xl w-full mx-auto px-4 mt-12 text-center text-stone-400 text-xs sm:text-sm">
+            <p>Fatto con ❤️ e spirito natalizio • Buon Secret Santa! 🎄</p>
+        </footer>
+    </div>
+
+    <!-- MODAL: Modalità Presentazione (Rivela uno alla volta) -->
+    <div id="presentation-modal" class="fixed inset-0 z-50 hidden bg-forest-950/95 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-christmas-cream rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-2 border-christmas-gold relative overflow-hidden">
+            <!-- Tasto Chiudi -->
+            <button id="close-modal-btn" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-700 flex items-center justify-center transition-colors font-bold" title="Chiudi">
+                ✕
+            </button>
+
+            <div class="text-xs font-bold uppercase tracking-widest text-christmas-red mb-2">
+                Estrazione <span id="pres-progress">1 / N</span>
+            </div>
+
+            <div class="py-6">
+                <p class="text-stone-500 text-sm mb-1">È il turno di...</p>
+                <h3 id="pres-name" class="font-serif text-3xl sm:text-4xl font-bold text-forest-900 break-words mb-6">
+                    Nome
+                </h3>
+
+                <!-- Area Numero (Coperta o Rivelata) -->
+                <div id="pres-number-box" class="w-36 h-36 mx-auto rounded-3xl flex items-center justify-center shadow-inner border-4 transition-all duration-300 bg-forest-900 border-christmas-gold cursor-pointer select-none">
+                    <span id="pres-number-text" class="text-6xl font-bold text-christmas-gold">?</span>
+                </div>
+                <p id="pres-hint" class="text-xs text-stone-400 mt-3">Tocca il pacchetto o il pulsante per rivelare</p>
+            </div>
+
+            <!-- Controlli Modal -->
+            <div class="space-y-3 mt-2">
+                <button id="pres-reveal-btn" class="w-full bg-christmas-red hover:bg-christmas-darkRed text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg transition-all text-base">
+                    🎁 Rivela il Numero
+                </button>
+                <button id="pres-next-btn" class="w-full bg-forest-900 hover:bg-forest-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg transition-all text-base hidden">
+                    Prossimo Partecipante ➡️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICHE (Sostituisce alert()) -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+    <script>
+        // Stato dell'applicazione
+        let participants = [];
+        let currentResults = []; // Array di oggetti { name: string, number: number }
+        
+        // Stato Modalità Presentazione
+        let presIndex = 0;
+        let isNumberRevealed = false;
+
+        // Elementi DOM
+        const nameInput = document.getElementById('name-input');
+        const addBtn = document.getElementById('add-btn');
+        const participantsContainer = document.getElementById('participants-container');
+        const emptyStateMsg = document.getElementById('empty-state-msg');
+        const participantCountEl = document.getElementById('participant-count');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        const drawBtn = document.getElementById('draw-btn');
+        const presentationStartBtn = document.getElementById('presentation-start-btn');
+
+        const resultsSection = document.getElementById('results-section');
+        const resultsGrid = document.getElementById('results-grid');
+        const reshuffleBtn = document.getElementById('reshuffle-btn');
+        const copyBtn = document.getElementById('copy-btn');
+
+        // Elementi Modal Presentazione
+        const presModal = document.getElementById('presentation-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const presProgress = document.getElementById('pres-progress');
+        const presName = document.getElementById('pres-name');
+        const presNumberBox = document.getElementById('pres-number-box');
+        const presNumberText = document.getElementById('pres-number-text');
+        const presHint = document.getElementById('pres-hint');
+        const presRevealBtn = document.getElementById('pres-reveal-btn');
+        const presNextBtn = document.getElementById('pres-next-btn');
+
+        // Funzione Toast Notification elegante (mai usare alert)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = type === 'success' 
+                ? 'bg-forest-900 text-white border-christmas-gold' 
+                : 'bg-christmas-red text-white border-white/30';
+
+            toast.className = `${colors} border px-4 py-3 rounded-2xl shadow-xl text-sm font-medium text-center transition-all duration-300 transform translate-y-4 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            // Anima entrata
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            // Rimuovi dopo 3 secondi
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // Aggiunge uno o più nomi (supporta virgole e a capo)
+        function addNames(rawText) {
+            if (!rawText || !rawText.trim()) return;
+
+            // Divide per virgola, punto e virgola o a capo
+            const entries = rawText
+                .split(/[\n,;]+/)
+                .map(n => n.trim())
+                .filter(n => n.length > 0);
+
+            if (entries.length === 0) return;
+
+            let addedCount = 0;
+            entries.forEach(name => {
+                // Evita duplicati esatti (case-insensitive) aggiungendo avviso se singolo
+                const exists = participants.some(p => p.toLowerCase() === name.toLowerCase());
+                if (!exists) {
+                    participants.push(name);
+                    addedCount++;
+                }
+            });
+
+            nameInput.value = '';
+            nameInput.focus();
+            renderParticipants();
+
+            if (addedCount > 0) {
+                showToast(addedCount === 1 ? `Aggiunto "${entries[0]}"!` : `Aggiunti ${addedCount} partecipanti!`, 'success');
+            } else {
+                showToast('Questo nome è già presente nella lista.', 'error');
+            }
+        }
+
+        // Rimuove un singolo partecipante
+        function removeParticipant(index) {
+            participants.splice(index, 1);
+            renderParticipants();
+            // Se i risultati sono già visibili e rimuoviamo qualcuno, li nascondiamo per evitare incongruenze
+            if (!resultsSection.classList.contains('hidden')) {
+                resultsSection.classList.add('hidden');
+            }
+        }
+
+        // Renderizza la lista dei partecipanti
+        function renderParticipants() {
+            const count = participants.length;
+            participantCountEl.textContent = count;
+
+            // Aggiorna stato pulsanti
+            drawBtn.disabled = count < 2;
+            presentationStartBtn.disabled = count < 2;
+            clearAllBtn.classList.toggle('hidden', count === 0);
+
+            // Pulisce e ricrea i badge
+            participantsContainer.innerHTML = '';
+
+            if (count === 0) {
+                participantsContainer.appendChild(emptyStateMsg);
+                emptyStateMsg.classList.remove('hidden');
+                return;
+            }
+
+            participants.forEach((name, index) => {
+                const badge = document.createElement('div');
+                badge.className = 'inline-flex items-center gap-2 bg-white border border-stone-200 shadow-sm px-3.5 py-2 rounded-xl text-sm font-medium text-forest-950 animate-pop-in';
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = name;
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'w-5 h-5 rounded-full bg-stone-100 hover:bg-christmas-red hover:text-white text-stone-400 flex items-center justify-center text-xs transition-colors';
+                removeBtn.innerHTML = '✕';
+                removeBtn.title = `Rimuovi ${name}`;
+                removeBtn.onclick = () => removeParticipant(index);
+
+                badge.appendChild(nameSpan);
+                badge.appendChild(removeBtn);
+                participantsContainer.appendChild(badge);
+            });
+        }
+
+        // Algoritmo Fisher-Yates per mescolare in modo perfettamente casuale
+        function fisherYatesShuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Genera l'assegnazione dei numeri da 1 a N
+        function generateAssignments() {
+            const n = participants.length;
+            if (n < 2) {
+                showToast('Inserisci almeno 2 partecipanti!', 'error');
+                return false;
+            }
+
+            // Crea array di numeri [1, 2, ..., N]
+            const numbers = Array.from({ length: n }, (_, i) => i + 1);
+            const shuffledNumbers = fisherYatesShuffle(numbers);
+
+            currentResults = participants.map((name, index) => ({
+                name: name,
+                number: shuffledNumbers[index]
+            }));
+
+            return true;
+        }
+
+        // Renderizza la griglia dei risultati
+        function renderResults() {
+            resultsGrid.innerHTML = '';
+
+            currentResults.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-3xl p-5 border-2 border-stone-200/80 shadow-md hover:shadow-xl hover:border-christmas-gold/60 transition-all flex items-center justify-between gap-4 animate-pop-in';
+                card.style.animationDelay = `${Math.min(index * 60, 600)}ms`;
+
+                card.innerHTML = `
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block mb-0.5">Partecipante</span>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold text-forest-900 truncate" title="${escapeHtml(item.name)}">
+                            ${escapeHtml(item.name)}
+                        </h3>
+                    </div>
+                    <div class="flex-shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-christmas-red to-christmas-darkRed text-white flex flex-col items-center justify-center shadow-lg border-2 border-christmas-gold/50">
+                        <span class="text-[10px] uppercase tracking-wider text-christmas-lightGold font-semibold leading-none mb-0.5">Regalo</span>
+                        <span class="text-2xl sm:text-3xl font-bold leading-none">${item.number}</span>
+                    </div>
+                `;
+
+                resultsGrid.appendChild(card);
+            });
+
+            resultsSection.classList.remove('hidden');
+            // Scorre dolcemente ai risultati su mobile/desktop
+            setTimeout(() => {
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        // Escape HTML per sicurezza
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Copia risultati formattati per WhatsApp (usando document.execCommand per compatibilità iframe)
+        function copyResultsToClipboard() {
+            if (currentResults.length === 0) return;
+
+            let text = "🎅 *Secret Santa - Assegnazione Numeri* 🎁\n\n";
+            currentResults.forEach(item => {
+                text += `• *${item.name}* → Regalo n° *${item.number}*\n`;
+            });
+            text += "\n🎄 Buon divertimento e buone feste!";
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('Risultati copiati! Pronti da incollare su WhatsApp 📋', 'success');
+                } else {
+                    showToast('Impossibile copiare automaticamente.', 'error');
+                }
+            } catch (err) {
+                showToast('Errore durante la copia.', 'error');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // --- LOGICA MODALITÀ PRESENTAZIONE ---
+        function startPresentation() {
+            if (currentResults.length === 0) {
+                if (!generateAssignments()) return;
+            }
+            // Mescoliamo l'ordine di presentazione per un pizzico di suspense in più
+            presIndex = 0;
+            updatePresentationUI();
+            presModal.classList.remove('hidden');
+        }
+
+        function updatePresentationUI() {
+            const total = currentResults.length;
+            const current = currentResults[presIndex];
+            isNumberRevealed = false;
+
+            presProgress.textContent = `${presIndex + 1} / ${total}`;
+            presName.textContent = current.name;
+
+            // Reset stato coperto
+            presNumberBox.className = 'w-36 h-36 mx-auto rounded-3xl flex items-center justify-center shadow-inner border-4 transition-all duration-300 bg-forest-900 border-christmas-gold cursor-pointer select-none hover:scale-105';
+            presNumberText.className = 'text-6xl font-bold text-christmas-gold';
+            presNumberText.textContent = '?';
+            presHint.textContent = 'Tocca il pacchetto o il pulsante per rivelare';
+
+            presRevealBtn.classList.remove('hidden');
+            presNextBtn.classList.add('hidden');
+
+            if (presIndex === total - 1) {
+                presNextBtn.innerHTML = 'Vedi tutti i risultati 🎉';
+            } else {
+                presNextBtn.innerHTML = 'Prossimo Partecipante ➡️';
+            }
+        }
+
+        function revealPresentationNumber() {
+            if (isNumberRevealed) return;
+            isNumberRevealed = true;
+            const current = currentResults[presIndex];
+
+            presNumberBox.className = 'w-36 h-36 mx-auto rounded-3xl flex items-center justify-center shadow-xl border-4 transition-all duration-300 bg-christmas-red border-christmas-gold';
+            presNumberText.className = 'text-7xl font-bold text-white animate-reveal';
+            presNumberText.textContent = current.number;
+            presHint.textContent = `Il regalo di ${current.name} è il numero ${current.number}!`;
+
+            presRevealBtn.classList.add('hidden');
+            presNextBtn.classList.remove('hidden');
+        }
+
+        // --- EVENT LISTENERS ---
+        addBtn.addEventListener('click', () => addNames(nameInput.value));
+
+        nameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addNames(nameInput.value);
+            }
+        });
+
+        // Gestione incolla (paste) di più nomi direttamente nell'input
+        nameInput.addEventListener('paste', (e) => {
+            const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+            if (pastedText && (pastedText.includes('\n') || pastedText.includes(',') || pastedText.includes(';'))) {
+                e.preventDefault();
+                addNames(pastedText);
+            }
+        });
+
+        clearAllBtn.addEventListener('click', () => {
+            participants = [];
+            currentResults = [];
+            resultsSection.classList.add('hidden');
+            renderParticipants();
+            showToast('Lista svuotata.', 'success');
+        });
+
+        drawBtn.addEventListener('click', () => {
+            if (generateAssignments()) {
+                renderResults();
+                showToast('Numeri estratti con successo! 🎉', 'success');
+            }
+        });
+
+        reshuffleBtn.addEventListener('click', () => {
+            if (generateAssignments()) {
+                renderResults();
+                showToast('Numeri rimescolati! 🔄', 'success');
+            }
+        });
+
+        copyBtn.addEventListener('click', copyResultsToClipboard);
+
+        // Eventi Presentazione
+        presentationStartBtn.addEventListener('click', startPresentation);
+        closeModalBtn.addEventListener('click', () => presModal.classList.add('hidden'));
+        presNumberBox.addEventListener('click', revealPresentationNumber);
+        presRevealBtn.addEventListener('click', revealPresentationNumber);
+        presNextBtn.addEventListener('click', () => {
+            if (presIndex < currentResults.length - 1) {
+                presIndex++;
+                updatePresentationUI();
+            } else {
+                presModal.classList.add('hidden');
+                renderResults();
+            }
+        });
+
+        // Inizializza vista
+        renderParticipants();
+    </script>
+</body>
+</html>
