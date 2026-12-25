@@ -39,7 +39,6 @@
         }
     </script>
     <style>
-        /* Effetto neve leggera sullo sfondo */
         body {
             background-color: #faf7f2;
             background-image: radial-gradient(#d4af37 0.75px, transparent 0.75px), radial-gradient(#164e36 0.75px, #faf7f2 0.75px);
@@ -49,13 +48,11 @@
             color: #1f2937;
         }
         
-        /* Overlay soffice per rendere lo sfondo elegante e leggibile */
         .bg-overlay {
             background: linear-gradient(135deg, rgba(250, 247, 242, 0.94) 0%, rgba(244, 238, 227, 0.92) 100%);
             min-height: 100vh;
         }
 
-        /* Animazione per le card dei risultati */
         @keyframes popIn {
             0% { opacity: 0; transform: scale(0.9) translateY(15px); }
             100% { opacity: 1; transform: scale(1) translateY(0); }
@@ -64,7 +61,6 @@
             animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Animazione pulse delicata per il numero rivelato */
         @keyframes revealBounce {
             0% { transform: scale(0.5); opacity: 0; }
             70% { transform: scale(1.1); }
@@ -74,7 +70,6 @@
             animation: revealBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
 
-        /* Custom scrollbar elegante */
         ::-webkit-scrollbar {
             width: 8px;
         }
@@ -171,7 +166,7 @@
                     </div>
                 </div>
 
-                <!-- Azioni Principali (Sorteggia) -->
+                <!-- Azioni Principali -->
                 <div class="pt-4 border-t border-stone-100 flex flex-col sm:flex-row gap-3">
                     <button 
                         id="draw-btn" 
@@ -191,16 +186,15 @@
                 </div>
             </section>
 
-            <!-- SEZIONE 2: Risultati (Nascosta inizialmente) -->
+            <!-- SEZIONE 2: Risultati -->
             <section id="results-section" class="hidden space-y-6">
-                <!-- Barra strumenti risultati -->
                 <div class="bg-white rounded-3xl shadow-md border border-stone-200/80 p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
                     <div>
                         <h2 class="font-serif text-2xl font-bold text-forest-900 flex items-center gap-2">
                             <span>🎉</span> Numeri Assegnati
                         </h2>
                         <p class="text-xs sm:text-sm text-stone-500">
-                            Ogni persona riceve il regalo corrispondente al proprio numero.
+                            Usa <strong>Cambia</strong> su una card per scambiare il regalo di una singola persona.
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-2 w-full md:w-auto">
@@ -220,9 +214,7 @@
                 </div>
 
                 <!-- Griglia Card Risultati -->
-                <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <!-- Le card verranno generate dinamicamente qui -->
-                </div>
+                <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </section>
         </main>
 
@@ -232,10 +224,9 @@
         </footer>
     </div>
 
-    <!-- MODAL: Modalità Presentazione (Rivela uno alla volta) -->
+    <!-- MODAL: Modalità Presentazione -->
     <div id="presentation-modal" class="fixed inset-0 z-50 hidden bg-forest-950/95 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-christmas-cream rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-2 border-christmas-gold relative overflow-hidden">
-            <!-- Tasto Chiudi -->
             <button id="close-modal-btn" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-700 flex items-center justify-center transition-colors font-bold" title="Chiudi">
                 ✕
             </button>
@@ -250,17 +241,18 @@
                     Nome
                 </h3>
 
-                <!-- Area Numero (Coperta o Rivelata) -->
                 <div id="pres-number-box" class="w-36 h-36 mx-auto rounded-3xl flex items-center justify-center shadow-inner border-4 transition-all duration-300 bg-forest-900 border-christmas-gold cursor-pointer select-none">
                     <span id="pres-number-text" class="text-6xl font-bold text-christmas-gold">?</span>
                 </div>
                 <p id="pres-hint" class="text-xs text-stone-400 mt-3">Tocca il pacchetto o il pulsante per rivelare</p>
             </div>
 
-            <!-- Controlli Modal -->
-            <div class="space-y-3 mt-2">
+            <div class="space-y-2.5 mt-2">
                 <button id="pres-reveal-btn" class="w-full bg-christmas-red hover:bg-christmas-darkRed text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg transition-all text-base">
                     🎁 Rivela il Numero
+                </button>
+                <button id="pres-swap-btn" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-semibold py-2.5 px-5 rounded-2xl transition-all text-sm hidden">
+                    🔀 Cambia questo regalo
                 </button>
                 <button id="pres-next-btn" class="w-full bg-forest-900 hover:bg-forest-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg transition-all text-base hidden">
                     Prossimo Partecipante ➡️
@@ -269,19 +261,16 @@
         </div>
     </div>
 
-    <!-- TOAST NOTIFICHE (Sostituisce alert()) -->
+    <!-- TOAST NOTIFICHE -->
     <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
 
     <script>
-        // Stato dell'applicazione
         let participants = [];
-        let currentResults = []; // Array di oggetti { name: string, number: number }
-        
-        // Stato Modalità Presentazione
+        let currentResults = []; // { name, number }
+
         let presIndex = 0;
         let isNumberRevealed = false;
 
-        // Elementi DOM
         const nameInput = document.getElementById('name-input');
         const addBtn = document.getElementById('add-btn');
         const participantsContainer = document.getElementById('participants-container');
@@ -296,7 +285,6 @@
         const reshuffleBtn = document.getElementById('reshuffle-btn');
         const copyBtn = document.getElementById('copy-btn');
 
-        // Elementi Modal Presentazione
         const presModal = document.getElementById('presentation-modal');
         const closeModalBtn = document.getElementById('close-modal-btn');
         const presProgress = document.getElementById('pres-progress');
@@ -305,9 +293,9 @@
         const presNumberText = document.getElementById('pres-number-text');
         const presHint = document.getElementById('pres-hint');
         const presRevealBtn = document.getElementById('pres-reveal-btn');
+        const presSwapBtn = document.getElementById('pres-swap-btn');
         const presNextBtn = document.getElementById('pres-next-btn');
 
-        // Funzione Toast Notification elegante (mai usare alert)
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -320,23 +308,19 @@
             toast.textContent = message;
             container.appendChild(toast);
 
-            // Anima entrata
             requestAnimationFrame(() => {
                 toast.classList.remove('translate-y-4', 'opacity-0');
             });
 
-            // Rimuovi dopo 3 secondi
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
             }, 2800);
         }
 
-        // Aggiunge uno o più nomi (supporta virgole e a capo)
         function addNames(rawText) {
             if (!rawText || !rawText.trim()) return;
 
-            // Divide per virgola, punto e virgola o a capo
             const entries = rawText
                 .split(/[\n,;]+/)
                 .map(n => n.trim())
@@ -346,7 +330,6 @@
 
             let addedCount = 0;
             entries.forEach(name => {
-                // Evita duplicati esatti (case-insensitive) aggiungendo avviso se singolo
                 const exists = participants.some(p => p.toLowerCase() === name.toLowerCase());
                 if (!exists) {
                     participants.push(name);
@@ -365,27 +348,22 @@
             }
         }
 
-        // Rimuove un singolo partecipante
         function removeParticipant(index) {
             participants.splice(index, 1);
             renderParticipants();
-            // Se i risultati sono già visibili e rimuoviamo qualcuno, li nascondiamo per evitare incongruenze
             if (!resultsSection.classList.contains('hidden')) {
                 resultsSection.classList.add('hidden');
             }
         }
 
-        // Renderizza la lista dei partecipanti
         function renderParticipants() {
             const count = participants.length;
             participantCountEl.textContent = count;
 
-            // Aggiorna stato pulsanti
             drawBtn.disabled = count < 2;
             presentationStartBtn.disabled = count < 2;
             clearAllBtn.classList.toggle('hidden', count === 0);
 
-            // Pulisce e ricrea i badge
             participantsContainer.innerHTML = '';
 
             if (count === 0) {
@@ -414,7 +392,6 @@
             });
         }
 
-        // Algoritmo Fisher-Yates per mescolare in modo perfettamente casuale
         function fisherYatesShuffle(array) {
             const arr = [...array];
             for (let i = arr.length - 1; i > 0; i--) {
@@ -424,7 +401,6 @@
             return arr;
         }
 
-        // Genera l'assegnazione dei numeri da 1 a N
         function generateAssignments() {
             const n = participants.length;
             if (n < 2) {
@@ -432,7 +408,6 @@
                 return false;
             }
 
-            // Crea array di numeri [1, 2, ..., N]
             const numbers = Array.from({ length: n }, (_, i) => i + 1);
             const shuffledNumbers = fisherYatesShuffle(numbers);
 
@@ -444,18 +419,64 @@
             return true;
         }
 
-        // Renderizza la griglia dei risultati
+        // Scambia il numero di regalo di un singolo partecipante con un altro
+        function swapGiftNumber(index) {
+            const n = currentResults.length;
+            if (n < 2) return;
+
+            const candidateIndices = [];
+            for (let i = 0; i < n; i++) {
+                if (i !== index) candidateIndices.push(i);
+            }
+
+            // Preferisce scambiare con qualcuno che non finisca col proprio numero
+            const nonSelfMatchCandidates = candidateIndices.filter(otherIdx => {
+                const otherCurrentNumber = currentResults[otherIdx].number;
+                const myCurrentNumber = currentResults[index].number;
+                const otherWouldMatchSelf = myCurrentNumber === (otherIdx + 1);
+                const iWouldMatchSelf = otherCurrentNumber === (index + 1);
+                return !otherWouldMatchSelf && !iWouldMatchSelf;
+            });
+
+            const pool = nonSelfMatchCandidates.length > 0 ? nonSelfMatchCandidates : candidateIndices;
+            const targetIndex = pool[Math.floor(Math.random() * pool.length)];
+
+            const temp = currentResults[index].number;
+            currentResults[index].number = currentResults[targetIndex].number;
+            currentResults[targetIndex].number = temp;
+
+            renderResults();
+            showToast(
+                `Scambiato il regalo di ${currentResults[index].name} con ${currentResults[targetIndex].name}!`,
+                'success'
+            );
+        }
+
         function renderResults() {
             resultsGrid.innerHTML = '';
 
             currentResults.forEach((item, index) => {
+                const isSelfMatch = item.number === index + 1;
                 const card = document.createElement('div');
-                card.className = 'bg-white rounded-3xl p-5 border-2 border-stone-200/80 shadow-md hover:shadow-xl hover:border-christmas-gold/60 transition-all flex items-center justify-between gap-4 animate-pop-in';
+                card.className = `bg-white rounded-3xl p-5 border-2 ${
+                    isSelfMatch
+                        ? 'border-amber-400 ring-2 ring-amber-300/60'
+                        : 'border-stone-200/80 hover:border-christmas-gold/60'
+                } shadow-md hover:shadow-xl transition-all flex flex-col justify-between gap-4 animate-pop-in`;
                 card.style.animationDelay = `${Math.min(index * 60, 600)}ms`;
 
-                card.innerHTML = `
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-4';
+                topRow.innerHTML = `
                     <div class="min-w-0">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block mb-0.5">Partecipante</span>
+                        <div class="flex items-center gap-2 mb-0.5">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Partecipante</span>
+                            ${
+                                isSelfMatch
+                                    ? '<span class="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Stesso numero!</span>'
+                                    : ''
+                            }
+                        </div>
                         <h3 class="font-serif text-xl sm:text-2xl font-bold text-forest-900 truncate" title="${escapeHtml(item.name)}">
                             ${escapeHtml(item.name)}
                         </h3>
@@ -466,24 +487,34 @@
                     </div>
                 `;
 
+                const swapBtn = document.createElement('button');
+                swapBtn.type = 'button';
+                swapBtn.className = `w-full text-xs font-semibold py-2 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 ${
+                    isSelfMatch
+                        ? 'bg-amber-400 hover:bg-amber-500 text-forest-950'
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                }`;
+                swapBtn.innerHTML = '<span>🔀</span> Cambia questo regalo';
+                swapBtn.title = `Scambia il numero di ${item.name} con un altro partecipante`;
+                swapBtn.onclick = () => swapGiftNumber(index);
+
+                card.appendChild(topRow);
+                card.appendChild(swapBtn);
                 resultsGrid.appendChild(card);
             });
 
             resultsSection.classList.remove('hidden');
-            // Scorre dolcemente ai risultati su mobile/desktop
             setTimeout(() => {
                 resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 100);
         }
 
-        // Escape HTML per sicurezza
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
         }
 
-        // Copia risultati formattati per WhatsApp (usando document.execCommand per compatibilità iframe)
         function copyResultsToClipboard() {
             if (currentResults.length === 0) return;
 
@@ -519,7 +550,6 @@
             if (currentResults.length === 0) {
                 if (!generateAssignments()) return;
             }
-            // Mescoliamo l'ordine di presentazione per un pizzico di suspense in più
             presIndex = 0;
             updatePresentationUI();
             presModal.classList.remove('hidden');
@@ -533,20 +563,18 @@
             presProgress.textContent = `${presIndex + 1} / ${total}`;
             presName.textContent = current.name;
 
-            // Reset stato coperto
             presNumberBox.className = 'w-36 h-36 mx-auto rounded-3xl flex items-center justify-center shadow-inner border-4 transition-all duration-300 bg-forest-900 border-christmas-gold cursor-pointer select-none hover:scale-105';
             presNumberText.className = 'text-6xl font-bold text-christmas-gold';
             presNumberText.textContent = '?';
             presHint.textContent = 'Tocca il pacchetto o il pulsante per rivelare';
 
             presRevealBtn.classList.remove('hidden');
+            presSwapBtn.classList.add('hidden');
             presNextBtn.classList.add('hidden');
 
-            if (presIndex === total - 1) {
-                presNextBtn.innerHTML = 'Vedi tutti i risultati 🎉';
-            } else {
-                presNextBtn.innerHTML = 'Prossimo Partecipante ➡️';
-            }
+            presNextBtn.innerHTML = presIndex === total - 1
+                ? 'Vedi tutti i risultati 🎉'
+                : 'Prossimo Partecipante ➡️';
         }
 
         function revealPresentationNumber() {
@@ -560,6 +588,7 @@
             presHint.textContent = `Il regalo di ${current.name} è il numero ${current.number}!`;
 
             presRevealBtn.classList.add('hidden');
+            presSwapBtn.classList.toggle('hidden', currentResults.length < 2);
             presNextBtn.classList.remove('hidden');
         }
 
@@ -573,7 +602,6 @@
             }
         });
 
-        // Gestione incolla (paste) di più nomi direttamente nell'input
         nameInput.addEventListener('paste', (e) => {
             const pastedText = (e.clipboardData || window.clipboardData).getData('text');
             if (pastedText && (pastedText.includes('\n') || pastedText.includes(',') || pastedText.includes(';'))) {
@@ -606,11 +634,16 @@
 
         copyBtn.addEventListener('click', copyResultsToClipboard);
 
-        // Eventi Presentazione
         presentationStartBtn.addEventListener('click', startPresentation);
         closeModalBtn.addEventListener('click', () => presModal.classList.add('hidden'));
         presNumberBox.addEventListener('click', revealPresentationNumber);
         presRevealBtn.addEventListener('click', revealPresentationNumber);
+        presSwapBtn.addEventListener('click', () => {
+            swapGiftNumber(presIndex);
+            const current = currentResults[presIndex];
+            presNumberText.textContent = current.number;
+            presHint.textContent = `Nuovo numero per ${current.name}: ${current.number}!`;
+        });
         presNextBtn.addEventListener('click', () => {
             if (presIndex < currentResults.length - 1) {
                 presIndex++;
@@ -621,7 +654,6 @@
             }
         });
 
-        // Inizializza vista
         renderParticipants();
     </script>
 </body>
